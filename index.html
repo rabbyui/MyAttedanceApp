@@ -141,6 +141,14 @@
             </div>
             <span class="action-arrow">→</span>
           </button>
+          <button class="action-card" id="dash-recitation">
+            <div class="action-icon action-icon-purple">🎤</div>
+            <div class="action-text">
+              <span class="action-label">Oral Recitation</span>
+              <span class="action-desc">Tap to award recitation scores</span>
+            </div>
+            <span class="action-arrow">→</span>
+          </button>
           <button class="action-card" id="dash-manage-students">
             <div class="action-icon action-icon-blue">👥</div>
             <div class="action-text">
@@ -285,6 +293,64 @@
           💾 Save Attendance
         </button>
         <p id="attendance-save-msg" class="success-message"></p>
+      </div>
+    </div>
+
+    <!-- Page: Oral Recitation -->
+    <div id="page-recitation" class="page">
+      <div class="page-header">
+        <button class="btn-back" data-page="dashboard">←</button>
+        <h2>Oral Recitation</h2>
+        <button id="btn-recitation-history" class="btn-sm btn-secondary">History</button>
+      </div>
+      <div class="page-content">
+        <div class="attendance-controls">
+          <div class="form-group">
+            <label for="recitation-date">Date</label>
+            <input type="date" id="recitation-date" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="recitation-filter-class">Course & Section</label>
+            <select id="recitation-filter-class" class="form-input">
+              <option value="all">All Sections</option>
+            </select>
+            <div id="recitation-filter-count" class="filter-count"></div>
+          </div>
+          <div class="form-group">
+            <label>Score Scale — tap the score to award</label>
+            <div class="scale-selector" id="scale-selector">
+              <button class="scale-btn active" data-max="10">/10</button>
+              <button class="scale-btn" data-max="20">/20</button>
+              <button class="scale-btn" data-max="50">/50</button>
+              <button class="scale-btn" data-max="100">/100</button>
+            </div>
+          </div>
+        </div>
+        <div id="recitation-list" class="list-container">
+          <p class="empty-state">No students. Add students first!</p>
+        </div>
+        <button id="btn-save-recitation" class="btn btn-primary btn-full" style="margin-top:16px;">
+          💾 Save Recitation Scores
+        </button>
+        <p id="recitation-save-msg" class="success-message"></p>
+      </div>
+    </div>
+
+    <!-- Page: Recitation History -->
+    <div id="page-recitation-history" class="page">
+      <div class="page-header">
+        <button class="btn-back" data-page="recitation">←</button>
+        <h2>Recitation History</h2>
+        <div></div>
+      </div>
+      <div class="page-content">
+        <div id="recitation-summary"></div>
+        <div id="recitation-history-list" class="list-container">
+          <p class="empty-state">No recitation records yet.</p>
+        </div>
+        <button id="btn-export-recitation" class="btn btn-secondary btn-full" style="margin-top:12px;">
+          📤 Export Recitation CSV
+        </button>
       </div>
     </div>
 

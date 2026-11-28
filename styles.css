@@ -1275,6 +1275,140 @@ a { color: var(--primary); text-decoration: none; }
 }
 
 /* ═══════════════════════════════════════════════
+   ORAL RECITATION
+   ═══════════════════════════════════════════════ */
+.scale-selector {
+  display: flex;
+  gap: 8px;
+}
+
+.scale-btn {
+  flex: 1;
+  padding: 11px 6px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gray-600);
+  transition: all var(--transition);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scale-btn:active { transform: scale(.96); }
+
+.scale-btn.active {
+  background: var(--purple);
+  color: #fff;
+  border-color: var(--purple);
+  box-shadow: 0 1px 6px rgba(124,58,237,.3);
+}
+
+.recitation-item {
+  background: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recitation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recitation-score-display {
+  flex-shrink: 0;
+  min-width: 58px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gray-400);
+  background: var(--gray-100);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  transition: all var(--transition);
+}
+
+.recitation-score-display.has-score {
+  color: var(--purple);
+  background: var(--purple-light);
+}
+
+.score-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.score-chip {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1.5px solid var(--gray-200);
+  background: var(--gray-50);
+  color: var(--gray-700);
+  font-size: 13px;
+  font-weight: 700;
+  transition: all var(--transition);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.score-chip:active {
+  transform: scale(.9);
+}
+
+.score-chip.selected {
+  background: var(--purple);
+  color: #fff;
+  border-color: var(--purple);
+  box-shadow: 0 1px 5px rgba(124,58,237,.35);
+}
+
+.badge-recitation {
+  background: var(--purple-light);
+  color: var(--purple);
+}
+
+.recitation-summary-card {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.recitation-summary-item {
+  flex: 1;
+  background: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 16px;
+  text-align: center;
+  border-top: 3px solid var(--purple);
+}
+
+.recitation-summary-value {
+  display: block;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--gray-900);
+  line-height: 1.2;
+}
+
+.recitation-summary-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+/* ═══════════════════════════════════════════════
    SCROLLBAR
    ═══════════════════════════════════════════════ */
 .page::-webkit-scrollbar { width: 4px; }

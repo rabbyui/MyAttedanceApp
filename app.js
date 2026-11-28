@@ -10,6 +10,7 @@
     CONTROL_NUMBER: 'att_tracker_control',
     STUDENTS: 'att_tracker_students',
     ATTENDANCE: 'att_tracker_attendance',
+    RECITATIONS: 'att_tracker_recitations',
     DASHBOARD_FILTERS: 'att_tracker_dash_filters',
   };
 
@@ -18,7 +19,11 @@
     controlNumber: null,
     students: [],
     attendance: [],
+    recitations: [],
     currentDate: getTodayString(),
+    recitationDate: getTodayString(),
+    recitationMax: 10,
+    recitationSelected: {},
     editStudentId: null,
     attendanceChanges: {},
   };
@@ -46,6 +51,9 @@
 
       const attData = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
       state.attendance = attData ? JSON.parse(attData) : [];
+
+      const recData = localStorage.getItem(STORAGE_KEYS.RECITATIONS);
+      state.recitations = recData ? JSON.parse(recData) : [];
     } catch (e) {
       console.error('Error loading state:', e);
       state.controlNumber = null;
@@ -69,6 +77,15 @@
     } catch (e) {
       console.error('Error saving attendance:', e);
       showToast('Error saving attendance');
+    }
+  }
+
+  function saveRecitations() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.RECITATIONS, JSON.stringify(state.recitations));
+    } catch (e) {
+      console.error('Error saving recitations:', e);
+      showToast('Error saving recitation scores');
     }
   }
 
@@ -110,12 +127,17 @@
     localStorage.removeItem(STORAGE_KEYS.CONTROL_NUMBER);
     localStorage.removeItem(STORAGE_KEYS.STUDENTS);
     localStorage.removeItem(STORAGE_KEYS.ATTENDANCE);
+    localStorage.removeItem(STORAGE_KEYS.RECITATIONS);
     localStorage.removeItem(STORAGE_KEYS.DASHBOARD_FILTERS);
     state = {
       controlNumber: null,
       students: [],
       attendance: [],
+      recitations: [],
       currentDate: getTodayString(),
+      recitationDate: getTodayString(),
+      recitationMax: 10,
+      recitationSelected: {},
       editStudentId: null,
       attendanceChanges: {},
     };
@@ -166,6 +188,22 @@
     document.querySelectorAll('.btn-back').forEach(btn => {
       btn.addEventListener('click', () => {
         const targetPage = btn.dataset.page || 'dashboard';
+        const activePage = document.querySelector('.page.active')?.id;
+
+        // Guard unsaved recitation scores when leaving the recitation page
+        if (activePage === 'page-recitation' && targetPage !== 'recitation' && hasUnsavedRecitation()) {
+          showConfirmDialog(
+            'Unsaved Scores',
+            'You have recitation scores that are not saved. Discard them?',
+            () => {
+              state.recitationSelected = {};
+              showPage(targetPage);
+              refreshDashboard();
+            }
+          );
+          return;
+        }
+
         if (targetPage !== 'attendance' && hasUnsavedAttendance()) {
           showConfirmDialog(
             'Unsaved Changes',
@@ -248,6 +286,22 @@
     $('#btn-mark-all-late').addEventListener('click', () => markAllAttendance('late'));
     $('#btn-mark-all-excused').addEventListener('click', () => markAllAttendance('excused'));
     $('#btn-save-attendance').addEventListener('click', saveCurrentAttendance);
+
+    // Oral Recitation
+    $('#dash-recitation').addEventListener('click', openRecitation);
+    $('#recitation-filter-class').addEventListener('change', renderRecitationList);
+    $('#recitation-date').addEventListener('change', (e) => {
+      state.recitationDate = e.target.value || getTodayString();
+    });
+    document.querySelectorAll('#scale-selector .scale-btn').forEach(btn => {
+      btn.addEventListener('click', () => setRecitationScale(parseInt(btn.dataset.max, 10)));
+    });
+    $('#btn-save-recitation').addEventListener('click', saveRecitation);
+    $('#btn-recitation-history').addEventListener('click', () => {
+      showPage('recitation-history');
+      renderRecitationHistory();
+    });
+    $('#btn-export-recitation').addEventListener('click', exportRecitationCSV);
 
     // History
     $('#history-date-from').addEventListener('change', renderHistory);
@@ -779,8 +833,10 @@
         const id = state.editStudentId;
         state.students = state.students.filter(s => s.id !== id);
         state.attendance = state.attendance.filter(r => r.studentId !== id);
+        state.recitations = state.recitations.filter(r => r.studentId !== id);
         saveStudents();
         saveAttendance();
+        saveRecitations();
         showToast('Student deleted.');
         state.editStudentId = null;
         showPage('students');
@@ -1006,6 +1062,248 @@
     showToast('Attendance saved!');
   }
 
+  // ─── ORAL RECITATION ───────────────────────────────────────────
+  function hasUnsavedRecitation() {
+    return Object.keys(state.recitationSelected).length > 0;
+  }
+
+  function openRecitation() {
+    state.recitationDate = getTodayString();
+    state.recitationSelected = {};
+    $('#recitation-date').value = state.recitationDate;
+    document.querySelectorAll('#scale-selector .scale-btn').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.max, 10) === state.recitationMax);
+    });
+    showPage('recitation');
+    renderRecitationList();
+  }
+
+  function setRecitationScale(max) {
+    if (state.recitationMax === max) return;
+    state.recitationMax = max;
+    // Scores from a previous scale no longer make sense — clear pending picks
+    state.recitationSelected = {};
+    document.querySelectorAll('#scale-selector .scale-btn').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.max, 10) === max);
+    });
+    renderRecitationList();
+  }
+
+  function populateRecitationClassFilter() {
+    const classSet = new Set();
+    state.students.forEach(s => { if (s.class) classSet.add(s.class); });
+    const sortedClasses = Array.from(classSet).sort();
+    const filterSelect = $('#recitation-filter-class');
+    const currentFilter = filterSelect.value || 'all';
+    filterSelect.innerHTML = '<option value="all">All Sections</option>';
+    sortedClasses.forEach(cls => {
+      filterSelect.innerHTML += `<option value="${escapeHtml(cls)}">${escapeHtml(cls)}</option>`;
+    });
+    filterSelect.value = sortedClasses.includes(currentFilter) ? currentFilter : 'all';
+    return filterSelect.value || 'all';
+  }
+
+  function renderRecitationList() {
+    const container = $('#recitation-list');
+
+    if (state.students.length === 0) {
+      container.innerHTML = '<p class="empty-state">No students to score. Add students first!</p>';
+      return;
+    }
+
+    const selectedClass = populateRecitationClassFilter();
+    let visibleStudents = state.students;
+    if (selectedClass !== 'all') {
+      visibleStudents = state.students.filter(s => s.class === selectedClass);
+    }
+
+    const countEl = $('#recitation-filter-count');
+    countEl.textContent = selectedClass === 'all'
+      ? ''
+      : `Showing ${visibleStudents.length} of ${state.students.length} students`;
+
+    if (visibleStudents.length === 0) {
+      container.innerHTML = '<p class="empty-state">No students match the selected section.</p>';
+      return;
+    }
+
+    const max = state.recitationMax;
+    let html = '';
+    visibleStudents.forEach((student, index) => {
+      const picked = state.recitationSelected[student.id];
+      let chips = '';
+      for (let score = 1; score <= max; score++) {
+        const sel = picked === score ? ' selected' : '';
+        chips += `<button class="score-chip${sel}" data-student-id="${student.id}" data-score="${score}">${score}</button>`;
+      }
+      html += `
+        <div class="recitation-item" style="animation: slideUp .25s ease ${index * 25}ms both">
+          <div class="recitation-head">
+            <div class="attendance-student-info">
+              <div class="attendance-student-name">${escapeHtml(student.name)}</div>
+              <div class="attendance-student-class">${escapeHtml(student.class || '')}</div>
+            </div>
+            <div class="recitation-score-display${picked ? ' has-score' : ''}" data-display-id="${student.id}">${picked ? picked + '/' + max : '—'}</div>
+          </div>
+          <div class="score-chip-grid" data-student-id="${student.id}">${chips}</div>
+        </div>`;
+    });
+    container.innerHTML = html;
+
+    container.querySelectorAll('.score-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const studentId = chip.dataset.studentId;
+        const score = parseInt(chip.dataset.score, 10);
+        const grid = chip.closest('.score-chip-grid');
+        const display = container.querySelector(`.recitation-score-display[data-display-id="${studentId}"]`);
+
+        if (state.recitationSelected[studentId] === score) {
+          // Tapping the same score clears it
+          delete state.recitationSelected[studentId];
+          if (display) { display.textContent = '—'; display.classList.remove('has-score'); }
+          grid.querySelectorAll('.score-chip').forEach(c => c.classList.remove('selected'));
+        } else {
+          state.recitationSelected[studentId] = score;
+          if (display) { display.textContent = `${score}/${max}`; display.classList.add('has-score'); }
+          grid.querySelectorAll('.score-chip').forEach(c => {
+            c.classList.toggle('selected', parseInt(c.dataset.score, 10) === score);
+          });
+        }
+      });
+    });
+  }
+
+  function saveRecitation() {
+    const date = state.recitationDate || getTodayString();
+    const selected = state.recitationSelected;
+    const studentIds = Object.keys(selected);
+    const msg = $('#recitation-save-msg');
+
+    if (studentIds.length === 0) {
+      msg.textContent = 'Tap a score for at least one student first.';
+      msg.style.color = 'var(--warning)';
+      msg.style.opacity = '1';
+      setTimeout(() => { msg.style.opacity = '0'; }, 2500);
+      return;
+    }
+
+    studentIds.forEach(studentId => {
+      state.recitations.push({
+        id: generateId(),
+        studentId: studentId,
+        date: date,
+        score: selected[studentId],
+        maxScore: state.recitationMax,
+        timestamp: new Date().toISOString(),
+      });
+    });
+
+    saveRecitations();
+    state.recitationSelected = {};
+    renderRecitationList();
+
+    msg.textContent = `✅ Saved ${studentIds.length} recitation score(s) for ${formatDate(date)}!`;
+    msg.style.color = 'var(--success)';
+    msg.style.opacity = '1';
+    showToast('Recitation scores saved!');
+  }
+
+  function renderRecitationHistory() {
+    const container = $('#recitation-history-list');
+    const summary = $('#recitation-summary');
+    const records = [...state.recitations];
+
+    if (records.length === 0) {
+      summary.innerHTML = '';
+      container.innerHTML = '<p class="empty-state">No recitation records yet.</p>';
+      return;
+    }
+
+    records.sort((a, b) => {
+      if (a.date !== b.date) return b.date.localeCompare(a.date);
+      return (b.timestamp || '').localeCompare(a.timestamp || '');
+    });
+
+    // Summary: total records + average percentage
+    const avgPct = records.reduce((sum, r) => {
+      return sum + (r.maxScore ? (r.score / r.maxScore) * 100 : 0);
+    }, 0) / records.length;
+
+    summary.innerHTML = `
+      <div class="recitation-summary-card">
+        <div class="recitation-summary-item">
+          <span class="recitation-summary-value">${records.length}</span>
+          <span class="recitation-summary-label">Scores Recorded</span>
+        </div>
+        <div class="recitation-summary-item">
+          <span class="recitation-summary-value">${avgPct.toFixed(1)}%</span>
+          <span class="recitation-summary-label">Average</span>
+        </div>
+      </div>`;
+
+    let html = '';
+    records.forEach((rec, i) => {
+      const student = state.students.find(s => s.id === rec.studentId);
+      if (!student) return;
+      const d = parseLocalDate(rec.date);
+      const day = d.getDate();
+      const month = d.toLocaleString('default', { month: 'short' });
+
+      html += `
+        <div class="history-record" style="animation: slideUp .25s ease ${i * 20}ms both">
+          <div class="history-date-badge">
+            <span class="history-day">${day}</span>
+            <span class="history-month">${month}</span>
+          </div>
+          <div class="history-info">
+            <div class="history-student-name">${escapeHtml(student.name)}</div>
+            <div class="history-student-class">${escapeHtml(student.class || '')}</div>
+          </div>
+          <span class="badge badge-recitation">${rec.score}/${rec.maxScore}</span>
+          <button class="btn-history-delete" data-recitation-id="${rec.id}" title="Delete record">✕</button>
+        </div>`;
+    });
+    container.innerHTML = html || '<p class="empty-state">No recitation records yet.</p>';
+
+    container.querySelectorAll('.btn-history-delete').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const recordId = btn.dataset.recitationId;
+        showConfirmDialog(
+          'Delete Record',
+          'Delete this recitation record? This cannot be undone.',
+          () => {
+            state.recitations = state.recitations.filter(r => r.id !== recordId);
+            saveRecitations();
+            renderRecitationHistory();
+            showToast('Record deleted.');
+          }
+        );
+      });
+    });
+  }
+
+  function exportRecitationCSV() {
+    const records = [...state.recitations].sort((a, b) => a.date.localeCompare(b.date));
+
+    let csv = 'Date,Student Name,Class,Student ID,Score,Max Score,Percentage\n';
+    records.forEach(rec => {
+      const student = state.students.find(s => s.id === rec.studentId);
+      const name = student ? student.name : 'Unknown';
+      const cls = student ? (student.class || '') : '';
+      const sid = student ? (student.studentId || '') : '';
+      const pct = rec.maxScore ? ((rec.score / rec.maxScore) * 100).toFixed(1) : '0.0';
+      csv += `"${rec.date}","${name}","${cls}","${sid}","${rec.score}","${rec.maxScore}","${pct}%"\n`;
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `recitation_export_${getTodayString()}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    showToast('Recitation CSV exported!');
+  }
+
   // ─── HISTORY ───────────────────────────────────────────────────
   function renderHistory() {
     const dateFrom = $('#history-date-from').value;
@@ -1210,6 +1508,7 @@
       controlNumber: state.controlNumber,
       students: state.students,
       attendance: state.attendance,
+      recitations: state.recitations,
       exportedAt: new Date().toISOString(),
     };
 
@@ -1242,13 +1541,15 @@
           () => {
             state.students = data.students || [];
             state.attendance = data.attendance || [];
+            state.recitations = data.recitations || [];
             if (data.controlNumber) {
               state.controlNumber = data.controlNumber;
               saveControlNumber(data.controlNumber);
             }
             saveStudents();
             saveAttendance();
-            showToast(`Imported ${state.students.length} students and ${state.attendance.length} records.`);
+            saveRecitations();
+            showToast(`Imported ${state.students.length} students, ${state.attendance.length} attendance and ${state.recitations.length} recitation records.`);
             refreshDashboard();
           }
         );
