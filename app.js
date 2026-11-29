@@ -309,6 +309,10 @@
       renderRecitationHistory();
     });
     $('#btn-export-recitation').addEventListener('click', exportRecitationCSV);
+    $('#recitation-history-from').addEventListener('change', renderRecitationHistory);
+    $('#recitation-history-to').addEventListener('change', renderRecitationHistory);
+    $('#recitation-history-class').addEventListener('change', renderRecitationHistory);
+    $('#recitation-history-status').addEventListener('change', renderRecitationHistory);
 
     // History
     $('#history-date-from').addEventListener('change', renderHistory);
@@ -1277,14 +1281,63 @@
     showToast('Recitation scores saved!');
   }
 
+  function recitationStatusBucket(rec) {
+    const pct = rec.maxScore ? (rec.score / rec.maxScore) * 100 : 0;
+    if (pct >= 90) return 'excellent';
+    if (pct >= 75) return 'good';
+    if (pct >= 50) return 'fair';
+    return 'needs-improvement';
+  }
+
+  function populateRecitationHistoryClassFilter() {
+    const classSet = new Set();
+    state.students.forEach(s => { if (s.class) classSet.add(s.class); });
+    const sortedClasses = Array.from(classSet).sort();
+    const filterSelect = $('#recitation-history-class');
+    if (!filterSelect) return;
+    const current = filterSelect.value || 'all';
+    filterSelect.innerHTML = '<option value="all">All Sections</option>';
+    sortedClasses.forEach(cls => {
+      filterSelect.innerHTML += `<option value="${escapeHtml(cls)}">${escapeHtml(cls)}</option>`;
+    });
+    filterSelect.value = sortedClasses.includes(current) ? current : 'all';
+  }
+
+  function getFilteredRecitations() {
+    const dateFrom = $('#recitation-history-from')?.value || '';
+    const dateTo = $('#recitation-history-to')?.value || '';
+    const statusFilter = $('#recitation-history-status')?.value || 'all';
+    const classFilter = $('#recitation-history-class')?.value || 'all';
+
+    let records = [...state.recitations];
+
+    if (classFilter !== 'all') {
+      const studentIds = state.students.filter(s => s.class === classFilter).map(s => s.id);
+      records = records.filter(r => studentIds.includes(r.studentId));
+    }
+    if (dateFrom) records = records.filter(r => r.date >= dateFrom);
+    if (dateTo) records = records.filter(r => r.date <= dateTo);
+    if (statusFilter !== 'all') {
+      records = records.filter(r => recitationStatusBucket(r) === statusFilter);
+    }
+
+    return records;
+  }
+
   function renderRecitationHistory() {
     const container = $('#recitation-history-list');
     const summary = $('#recitation-summary');
-    const records = [...state.recitations];
+    populateRecitationHistoryClassFilter();
+
+    const records = getFilteredRecitations();
 
     if (records.length === 0) {
       summary.innerHTML = '';
-      container.innerHTML = '<p class="empty-state">No recitation records yet.</p>';
+      container.innerHTML = '<p class="empty-state">' +
+        (state.recitations.length === 0
+          ? 'No recitation records yet.'
+          : 'No recitation records match the selected filters.') +
+        '</p>';
       return;
     }
 
@@ -1293,7 +1346,7 @@
       return (b.timestamp || '').localeCompare(a.timestamp || '');
     });
 
-    // Summary: total records + average percentage
+    // Summary: filtered count + average percentage
     const avgPct = records.reduce((sum, r) => {
       return sum + (r.maxScore ? (r.score / r.maxScore) * 100 : 0);
     }, 0) / records.length;
@@ -1302,7 +1355,7 @@
       <div class="recitation-summary-card">
         <div class="recitation-summary-item">
           <span class="recitation-summary-value">${records.length}</span>
-          <span class="recitation-summary-label">Scores Recorded</span>
+          <span class="recitation-summary-label">Scores Shown</span>
         </div>
         <div class="recitation-summary-item">
           <span class="recitation-summary-value">${avgPct.toFixed(1)}%</span>
@@ -1352,7 +1405,7 @@
   }
 
   function exportRecitationCSV() {
-    const records = [...state.recitations].sort((a, b) => a.date.localeCompare(b.date));
+    const records = getFilteredRecitations().sort((a, b) => a.date.localeCompare(b.date));
 
     let csv = 'Date,Student Name,Class,Student ID,Score,Max Score,Percentage\n';
     records.forEach(rec => {

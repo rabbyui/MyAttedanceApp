@@ -344,6 +344,32 @@
         <div></div>
       </div>
       <div class="page-content">
+        <div class="history-filters">
+          <div class="form-group">
+            <label for="recitation-history-from">From</label>
+            <input type="date" id="recitation-history-from" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="recitation-history-to">To</label>
+            <input type="date" id="recitation-history-to" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="recitation-history-class">Course & Section</label>
+            <select id="recitation-history-class" class="form-input">
+              <option value="all">All Sections</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="recitation-history-status">Status</label>
+            <select id="recitation-history-status" class="form-input">
+              <option value="all">All</option>
+              <option value="excellent">Excellent (≥90%)</option>
+              <option value="good">Good (75–89%)</option>
+              <option value="fair">Fair (50–74%)</option>
+              <option value="needs-improvement">Needs Improvement (&lt;50%)</option>
+            </select>
+          </div>
+        </div>
         <div id="recitation-summary"></div>
         <div id="recitation-history-list" class="list-container">
           <p class="empty-state">No recitation records yet.</p>
