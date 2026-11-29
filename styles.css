@@ -1277,6 +1277,31 @@ a { color: var(--primary); text-decoration: none; }
 /* ═══════════════════════════════════════════════
    ORAL RECITATION
    ═══════════════════════════════════════════════ */
+.recitation-max-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.recitation-max-prefix {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--gray-500);
+}
+
+.recitation-max-row .form-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.recitation-max-row .form-input.input-error {
+  border-color: var(--danger);
+  background: #fef2f2;
+  color: var(--danger);
+}
+
 .scale-selector {
   display: flex;
   gap: 8px;

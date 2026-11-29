@@ -317,13 +317,12 @@
             <div id="recitation-filter-count" class="filter-count"></div>
           </div>
           <div class="form-group">
-            <label>Score Scale — type the score to award</label>
-            <div class="scale-selector" id="scale-selector">
-              <button class="scale-btn active" data-max="10">/10</button>
-              <button class="scale-btn" data-max="20">/20</button>
-              <button class="scale-btn" data-max="50">/50</button>
-              <button class="scale-btn" data-max="100">/100</button>
+            <label for="recitation-max">Score Scale — type the highest score possible</label>
+            <div class="recitation-max-row">
+              <span class="recitation-max-prefix">/</span>
+              <input type="number" id="recitation-max" class="form-input" min="0.5" step="any" inputmode="decimal" placeholder="e.g. 15" value="10">
             </div>
+            <p id="recitation-max-error" class="score-input-error"></p>
           </div>
         </div>
         <div id="recitation-running-total" class="recitation-total"></div>

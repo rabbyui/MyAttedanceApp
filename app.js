@@ -293,9 +293,16 @@
     $('#recitation-date').addEventListener('change', (e) => {
       state.recitationDate = e.target.value || getTodayString();
     });
-    document.querySelectorAll('#scale-selector .scale-btn').forEach(btn => {
-      btn.addEventListener('click', () => setRecitationScale(parseInt(btn.dataset.max, 10)));
+    const maxInput = $('#recitation-max');
+    maxInput.addEventListener('input', () => {
+      maxInput.classList.remove('input-error');
+      $('#recitation-max-error').textContent = '';
     });
+    maxInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); maxInput.blur(); }
+    });
+    maxInput.addEventListener('blur', () => setRecitationMax(maxInput.value));
+    maxInput.addEventListener('change', () => setRecitationMax(maxInput.value));
     $('#btn-save-recitation').addEventListener('click', saveRecitation);
     $('#btn-recitation-history').addEventListener('click', () => {
       showPage('recitation-history');
@@ -1071,22 +1078,39 @@
     state.recitationDate = getTodayString();
     state.recitationSelected = {};
     $('#recitation-date').value = state.recitationDate;
-    document.querySelectorAll('#scale-selector .scale-btn').forEach(b => {
-      b.classList.toggle('active', parseInt(b.dataset.max, 10) === state.recitationMax);
-    });
+    syncRecitationMaxInput();
     showPage('recitation');
     renderRecitationList();
   }
 
-  function setRecitationScale(max) {
-    if (state.recitationMax === max) return;
-    state.recitationMax = max;
+  function syncRecitationMaxInput() {
+    const maxInput = $('#recitation-max');
+    if (!maxInput) return;
+    maxInput.value = state.recitationMax;
+    maxInput.classList.remove('input-error');
+    $('#recitation-max-error').textContent = '';
+  }
+
+  function setRecitationMax(raw) {
+    const maxInput = $('#recitation-max');
+    const errorEl = $('#recitation-max-error');
+    const val = parseFloat(String(raw).trim());
+
+    if (isNaN(val) || val <= 0 || val > 10000) {
+      maxInput.classList.add('input-error');
+      errorEl.textContent = 'Enter a maximum greater than 0.';
+      return;
+    }
+
+    maxInput.classList.remove('input-error');
+    errorEl.textContent = '';
+
+    if (state.recitationMax === val) { maxInput.value = val; return; }
+
+    state.recitationMax = val;
     // Scores from a previous scale no longer make sense — clear pending picks
     state.recitationSelected = {};
-    updateRecitationTotal();
-    document.querySelectorAll('#scale-selector .scale-btn').forEach(b => {
-      b.classList.toggle('active', parseInt(b.dataset.max, 10) === max);
-    });
+    maxInput.value = val;
     renderRecitationList();
   }
 
