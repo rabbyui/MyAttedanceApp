@@ -2,7 +2,7 @@
    Attendance Tracker - Service Worker
    ═══════════════════════════════════════════════ */
 
-const CACHE_NAME = 'attendance-tracker-v3';
+const CACHE_NAME = 'attendance-tracker-v4';
 
 const urlsToCache = [
   './',

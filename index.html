@@ -142,10 +142,10 @@
             <span class="action-arrow">→</span>
           </button>
           <button class="action-card" id="dash-recitation">
-            <div class="action-icon action-icon-purple">🎤</div>
+            <div class="action-icon action-icon-purple">📝</div>
             <div class="action-text">
-              <span class="action-label">Oral Recitation</span>
-              <span class="action-desc">Tap to award recitation scores</span>
+              <span class="action-label">Assessment</span>
+              <span class="action-desc">Record scores for any assessment</span>
             </div>
             <span class="action-arrow">→</span>
           </button>
@@ -296,14 +296,18 @@
       </div>
     </div>
 
-    <!-- Page: Oral Recitation -->
+    <!-- Page: Assessment -->
     <div id="page-recitation" class="page">
       <div class="page-header">
         <button class="btn-back" data-page="dashboard">←</button>
-        <h2>Oral Recitation</h2>
+        <h2>Assessment</h2>
         <button id="btn-recitation-history" class="btn-sm btn-secondary">History</button>
       </div>
       <div class="page-content">
+        <div class="form-group">
+          <label for="assessment-type">Assessment Type</label>
+          <input type="text" id="assessment-type" class="form-input" placeholder="e.g. Oral recitation, Quiz, Group presentation" maxlength="80" autocomplete="off">
+        </div>
         <div class="attendance-controls">
           <div class="form-group">
             <label for="recitation-date">Date</label>
@@ -330,17 +334,17 @@
           <p class="empty-state">No students. Add students first!</p>
         </div>
         <button id="btn-save-recitation" class="btn btn-primary btn-full" style="margin-top:16px;">
-          💾 Save Recitation Scores
+          💾 Save Assessment Scores
         </button>
         <p id="recitation-save-msg" class="success-message"></p>
       </div>
     </div>
 
-    <!-- Page: Recitation History -->
+    <!-- Page: Assessment History -->
     <div id="page-recitation-history" class="page">
       <div class="page-header">
         <button class="btn-back" data-page="recitation">←</button>
-        <h2>Recitation History</h2>
+        <h2>Assessment History</h2>
         <div></div>
       </div>
       <div class="page-content">
@@ -372,10 +376,10 @@
         </div>
         <div id="recitation-summary"></div>
         <div id="recitation-history-list" class="list-container">
-          <p class="empty-state">No recitation records yet.</p>
+          <p class="empty-state">No assessment records yet.</p>
         </div>
         <button id="btn-export-recitation" class="btn btn-secondary btn-full" style="margin-top:12px;">
-          📤 Export Recitation CSV
+          📤 Export Assessment CSV
         </button>
       </div>
     </div>

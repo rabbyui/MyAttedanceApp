@@ -24,6 +24,7 @@
     recitationDate: getTodayString(),
     recitationMax: 10,
     recitationSelected: {},
+    assessmentType: '',
     editStudentId: null,
     attendanceChanges: {},
   };
@@ -85,7 +86,7 @@
       localStorage.setItem(STORAGE_KEYS.RECITATIONS, JSON.stringify(state.recitations));
     } catch (e) {
       console.error('Error saving recitations:', e);
-      showToast('Error saving recitation scores');
+      showToast('Error saving assessment scores');
     }
   }
 
@@ -138,6 +139,7 @@
       recitationDate: getTodayString(),
       recitationMax: 10,
       recitationSelected: {},
+      assessmentType: '',
       editStudentId: null,
       attendanceChanges: {},
     };
@@ -190,11 +192,11 @@
         const targetPage = btn.dataset.page || 'dashboard';
         const activePage = document.querySelector('.page.active')?.id;
 
-        // Guard unsaved recitation scores when leaving the recitation page
+        // Guard unsaved assessment scores when leaving the assessment page
         if (activePage === 'page-recitation' && targetPage !== 'recitation' && hasUnsavedRecitation()) {
           showConfirmDialog(
             'Unsaved Scores',
-            'You have recitation scores that are not saved. Discard them?',
+            'You have assessment scores that are not saved. Discard them?',
             () => {
               state.recitationSelected = {};
               showPage(targetPage);
@@ -1081,7 +1083,9 @@
   function openRecitation() {
     state.recitationDate = getTodayString();
     state.recitationSelected = {};
+    state.assessmentType = '';
     $('#recitation-date').value = state.recitationDate;
+    $('#assessment-type').value = '';
     syncRecitationMaxInput();
     showPage('recitation');
     renderRecitationList();
@@ -1260,6 +1264,9 @@
       return;
     }
 
+    const typeInput = $('#assessment-type');
+    state.assessmentType = typeInput ? typeInput.value.trim() : '';
+
     studentIds.forEach(studentId => {
       state.recitations.push({
         id: generateId(),
@@ -1267,6 +1274,7 @@
         date: date,
         score: selected[studentId],
         maxScore: state.recitationMax,
+        assessmentType: state.assessmentType,
         timestamp: new Date().toISOString(),
       });
     });
@@ -1275,10 +1283,10 @@
     state.recitationSelected = {};
     renderRecitationList();
 
-    msg.textContent = `✅ Saved ${studentIds.length} recitation score(s) for ${formatDate(date)}!`;
+    msg.textContent = `✅ Saved ${studentIds.length} assessment score(s) for ${formatDate(date)}!`;
     msg.style.color = 'var(--success)';
     msg.style.opacity = '1';
-    showToast('Recitation scores saved!');
+    showToast('Assessment scores saved!');
   }
 
   function recitationStatusBucket(rec) {
@@ -1335,8 +1343,8 @@
       summary.innerHTML = '';
       container.innerHTML = '<p class="empty-state">' +
         (state.recitations.length === 0
-          ? 'No recitation records yet.'
-          : 'No recitation records match the selected filters.') +
+          ? 'No assessment records yet.'
+          : 'No assessment records match the selected filters.') +
         '</p>';
       return;
     }
@@ -1385,14 +1393,14 @@
           <button class="btn-history-delete" data-recitation-id="${rec.id}" title="Delete record">✕</button>
         </div>`;
     });
-    container.innerHTML = html || '<p class="empty-state">No recitation records yet.</p>';
+    container.innerHTML = html || '<p class="empty-state">No assessment records yet.</p>';
 
     container.querySelectorAll('.btn-history-delete').forEach(btn => {
       btn.addEventListener('click', () => {
         const recordId = btn.dataset.recitationId;
         showConfirmDialog(
           'Delete Record',
-          'Delete this recitation record? This cannot be undone.',
+          'Delete this assessment record? This cannot be undone.',
           () => {
             state.recitations = state.recitations.filter(r => r.id !== recordId);
             saveRecitations();
@@ -1407,23 +1415,24 @@
   function exportRecitationCSV() {
     const records = getFilteredRecitations().sort((a, b) => a.date.localeCompare(b.date));
 
-    let csv = 'Date,Student Name,Class,Student ID,Score,Max Score,Percentage\n';
+    let csv = 'Date,Assessment Type,Student Name,Class,Student ID,Score,Max Score,Percentage\n';
     records.forEach(rec => {
       const student = state.students.find(s => s.id === rec.studentId);
       const name = student ? student.name : 'Unknown';
       const cls = student ? (student.class || '') : '';
       const sid = student ? (student.studentId || '') : '';
+      const type = (rec.assessmentType || '').replace(/"/g, '""');
       const pct = rec.maxScore ? ((rec.score / rec.maxScore) * 100).toFixed(1) : '0.0';
-      csv += `"${rec.date}","${name}","${cls}","${sid}","${rec.score}","${rec.maxScore}","${pct}%"\n`;
+      csv += `"${rec.date}","${type}","${name}","${cls}","${sid}","${rec.score}","${rec.maxScore}","${pct}%"\n`;
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `recitation_export_${getTodayString()}.csv`;
+    link.download = `assessment_export_${getTodayString()}.csv`;
     link.click();
     URL.revokeObjectURL(link.href);
-    showToast('Recitation CSV exported!');
+    showToast('Assessment CSV exported!');
   }
 
   // ─── HISTORY ───────────────────────────────────────────────────
@@ -1671,7 +1680,7 @@
             saveStudents();
             saveAttendance();
             saveRecitations();
-            showToast(`Imported ${state.students.length} students, ${state.attendance.length} attendance and ${state.recitations.length} recitation records.`);
+            showToast(`Imported ${state.students.length} students, ${state.attendance.length} attendance and ${state.recitations.length} assessment records.`);
             refreshDashboard();
           }
         );
