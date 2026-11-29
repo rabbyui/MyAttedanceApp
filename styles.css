@@ -1339,6 +1339,80 @@ a { color: var(--primary); text-decoration: none; }
   background: var(--purple-light);
 }
 
+.recitation-score-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.score-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.score-input-total {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gray-500);
+}
+
+.score-input.input-error {
+  border-color: var(--danger);
+  background: #fef2f2;
+  color: var(--danger);
+}
+
+.score-input-error {
+  min-height: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.score-input-error:empty {
+  display: none;
+}
+
+.recitation-total {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--purple-light);
+  color: var(--purple);
+  box-shadow: var(--shadow-sm);
+}
+
+.recitation-total-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  opacity: .85;
+}
+
+.recitation-total-value {
+  margin-left: auto;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.recitation-total-value small {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: .7;
+}
+
+.recitation-total-note {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: .75;
+}
+
 .score-chip-grid {
   display: flex;
   flex-wrap: wrap;

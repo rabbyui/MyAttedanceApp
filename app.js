@@ -1083,6 +1083,7 @@
     state.recitationMax = max;
     // Scores from a previous scale no longer make sense — clear pending picks
     state.recitationSelected = {};
+    updateRecitationTotal();
     document.querySelectorAll('#scale-selector .scale-btn').forEach(b => {
       b.classList.toggle('active', parseInt(b.dataset.max, 10) === max);
     });
@@ -1103,8 +1104,29 @@
     return filterSelect.value || 'all';
   }
 
+  function updateRecitationTotal() {
+    const el = $('#recitation-running-total');
+    if (!el) return;
+    const scores = Object.values(state.recitationSelected);
+    const entered = scores.length;
+    const max = state.recitationMax;
+
+    if (entered === 0) {
+      el.innerHTML = `<span class="recitation-total-label">Running total</span>
+        <span class="recitation-total-value">0 <small>/ 0</small></span>
+        <span class="recitation-total-note">No scores entered yet</span>`;
+      return;
+    }
+
+    const total = scores.reduce((sum, s) => sum + s, 0);
+    el.innerHTML = `<span class="recitation-total-label">${entered} score${entered === 1 ? '' : 's'} entered</span>
+      <span class="recitation-total-value">${total} <small>/ ${entered * max}</small></span>
+      <span class="recitation-total-note">${Math.round((total / (entered * max)) * 100)}%</span>`;
+  }
+
   function renderRecitationList() {
     const container = $('#recitation-list');
+    updateRecitationTotal();
 
     if (state.students.length === 0) {
       container.innerHTML = '<p class="empty-state">No students to score. Add students first!</p>';
@@ -1131,11 +1153,7 @@
     let html = '';
     visibleStudents.forEach((student, index) => {
       const picked = state.recitationSelected[student.id];
-      let chips = '';
-      for (let score = 1; score <= max; score++) {
-        const sel = picked === score ? ' selected' : '';
-        chips += `<button class="score-chip${sel}" data-student-id="${student.id}" data-score="${score}">${score}</button>`;
-      }
+      const hasScore = picked !== undefined;
       html += `
         <div class="recitation-item" style="animation: slideUp .25s ease ${index * 25}ms both">
           <div class="recitation-head">
@@ -1143,32 +1161,59 @@
               <div class="attendance-student-name">${escapeHtml(student.name)}</div>
               <div class="attendance-student-class">${escapeHtml(student.class || '')}</div>
             </div>
-            <div class="recitation-score-display${picked ? ' has-score' : ''}" data-display-id="${student.id}">${picked ? picked + '/' + max : '—'}</div>
+            <div class="recitation-score-display${hasScore ? ' has-score' : ''}" data-display-id="${student.id}">${hasScore ? picked + '/' + max : '—'}</div>
           </div>
-          <div class="score-chip-grid" data-student-id="${student.id}">${chips}</div>
+          <div class="recitation-score-input-row">
+            <input type="number" class="form-input score-input" data-student-id="${student.id}" min="0" max="${max}" step="any" inputmode="decimal" placeholder="Type score (0–${max})" value="${hasScore ? picked : ''}">
+            <span class="score-input-total">/ ${max}</span>
+          </div>
+          <p class="score-input-error" data-error-id="${student.id}"></p>
         </div>`;
     });
     container.innerHTML = html;
 
-    container.querySelectorAll('.score-chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        const studentId = chip.dataset.studentId;
-        const score = parseInt(chip.dataset.score, 10);
-        const grid = chip.closest('.score-chip-grid');
-        const display = container.querySelector(`.recitation-score-display[data-display-id="${studentId}"]`);
+    container.querySelectorAll('.score-input').forEach(input => {
+      const studentId = input.dataset.studentId;
+      const display = container.querySelector(`.recitation-score-display[data-display-id="${studentId}"]`);
+      const error = container.querySelector(`.score-input-error[data-error-id="${studentId}"]`);
 
-        if (state.recitationSelected[studentId] === score) {
-          // Tapping the same score clears it
+      const clearError = () => {
+        input.classList.remove('input-error');
+        if (error) error.textContent = '';
+      };
+
+      input.addEventListener('input', clearError);
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+      });
+
+      input.addEventListener('blur', () => {
+        const raw = input.value.trim();
+
+        if (raw === '') {
           delete state.recitationSelected[studentId];
           if (display) { display.textContent = '—'; display.classList.remove('has-score'); }
-          grid.querySelectorAll('.score-chip').forEach(c => c.classList.remove('selected'));
-        } else {
-          state.recitationSelected[studentId] = score;
-          if (display) { display.textContent = `${score}/${max}`; display.classList.add('has-score'); }
-          grid.querySelectorAll('.score-chip').forEach(c => {
-            c.classList.toggle('selected', parseInt(c.dataset.score, 10) === score);
-          });
+          clearError();
+          updateRecitationTotal();
+          return;
         }
+
+        const val = parseFloat(raw);
+        if (isNaN(val) || val < 0 || val > max) {
+          input.classList.add('input-error');
+          if (error) {
+            error.textContent = isNaN(val)
+              ? 'Enter a valid number.'
+              : `Score must be between 0 and ${max}.`;
+          }
+          return;
+        }
+
+        state.recitationSelected[studentId] = val;
+        input.value = val;
+        if (display) { display.textContent = `${val}/${max}`; display.classList.add('has-score'); }
+        clearError();
+        updateRecitationTotal();
       });
     });
   }
@@ -1180,7 +1225,7 @@
     const msg = $('#recitation-save-msg');
 
     if (studentIds.length === 0) {
-      msg.textContent = 'Tap a score for at least one student first.';
+      msg.textContent = 'Enter a score for at least one student first.';
       msg.style.color = 'var(--warning)';
       msg.style.opacity = '1';
       setTimeout(() => { msg.style.opacity = '0'; }, 2500);
